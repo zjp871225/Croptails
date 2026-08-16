@@ -858,6 +858,27 @@ graph LR
 
 ## 附录：进度维护约定
 
+### 分支工作流（自 2026-08-16 起执行）
+
+```mermaid
+graph LR
+    DEV[dev 日常开发] -->|自测通过| VER[验证: 手动回归 + BUGLIST 核对 + 单测]
+    VER -->|无问题| MERGE[master 合并]
+    MERGE --> TAG[打 tag vX.Y]
+    MERGE -->|继续开发| DEV
+```
+
+1. **日常开发一律在 `dev` 分支**，禁止直接向 `master` 提交
+2. 提交信息建议遵循 Conventional Commits：`feat:` / `fix:` / `docs:` / `refactor:` / `test:` / `chore:`；缺陷修复带编号（如 `fix: BUG-003 生长阶段双重取模`）
+3. **合并条件（须全部满足）**：
+   - 当前里程碑/任务的验收标准手动走查通过
+   - 关联 BUGLIST 条目标记「已修复」并回归通过
+   - M5-7 之后：GUT 单测全部通过
+4. 合并方式：`git checkout master` → `git merge --no-ff dev`（保留合并节点便于回溯）→ `git push origin master` → 按里程碑打 tag（见下文第 4 条）
+5. 线上/主干发现问题：从 `master` 拉 `hotfix/xxx` 分支修复，完成后**同时合回 master 与 dev**
+
+### 任务与进度约定
+
 1. 完成任务后把 `- [ ]` 改为 `- [x]`，并在对应里程碑标题的状态图例处更新 ⬜→🟡→✅
 2. 发现新缺陷 → 登记到 [BUGLIST.md](./BUGLIST.md)，阻断当前里程碑的缺陷优先修复
 3. 发现新需求 → 先登记到 [TODO.md](./TODO.md)，再排入合适的里程碑
