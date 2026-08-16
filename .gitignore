@@ -3,3 +3,8 @@
 /android/
 apk/*
 .idea/*
+.env
+.env.local
+.env.*.local
+# Sprout Lands 素材原始包（许可禁止再分发素材包本身，仅提交 assets/game/ 中已裁切使用的资源）
+assets/SproutLandsPack/
