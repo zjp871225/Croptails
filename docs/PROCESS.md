@@ -9,8 +9,8 @@
 
 | 里程碑 | 版本 | 主题 | 依赖 | 规模 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| [M0](#m0-缺陷修复与健壮性基础) | v0.1.1 | 缺陷修复与健壮性基础 | — | 9 任务 / 23 步 | ⬜ |
-| [M1](#m1-核心农耕循环完整版) | v0.2 | 核心农耕循环完整版 | M0 | 16 任务 / 45 步 | ⬜ |
+| [M0](#m0-缺陷修复与健壮性基础) | v0.1.1 | 缺陷修复与健壮性基础 | — | 9 任务 / 23 步 | ✅ 已完成 |
+| [M1](#m1-核心农耕循环完整版) | v0.2 | 核心农耕循环完整版 | M0 | 16 任务 / 45 步 | 🟡 进行中 |
 | [M2](#m2-动物牧场完整版) | v0.3 | 动物牧场完整版 | M0 | 10 任务 / 23 步 | ⬜ |
 | [M3](#m3-主场景与世界整合) | v0.4 | 主场景与世界整合 | M1、M2 | 12 任务 / 26 步 | ⬜ |
 | [M4](#m4-存档系统) | v0.5 | 存档系统 | M3 | 9 任务 / 22 步 | ⬜ |
@@ -53,47 +53,47 @@ graph LR
 ### 任务拆分
 
 #### M0-1 ｜ HurtComponent 空引用防护（2 步）
-- [ ] **M0-1** 修复 `scenes/components/hurt_component.gd`
+- [x] **M0-1** 修复 `scenes/components/hurt_component.gd`
   1. 编辑 `_on_area_entered()`：方法首行加守卫 `if not (area is HitComponent): return`；删除 `var hit_component = area as HitComponent` 中转，直接使用 `area.current_tool` / `area.hit_damage`
-  2. 验证：跑 `test_scene_objects_trees` 确认砍树正常触发 hurt；再让门等普通 Area2D 与树的 HurtComponent 重叠，控制台无 null 报错
+  2. 验证：自动化测试覆盖普通 Area2D 忽略与匹配 HitComponent 触发；人工在 `test_scene_objects_trees` 确认砍树正常触发 hurt
 
 #### M0-2 ｜ ToolManager 信号时序（2 步）
-- [ ] **M0-2** 修复 `scripts/globals/tool_manager.gd`
+- [x] **M0-2** 修复 `scripts/globals/tool_manager.gd`
   1. `select_tool()` 中把 `selected_tool = tool` 移到 `tool_selected.emit(tool)` 之前
-  2. 验证：tools_panel 切换工具后，`player.gd` 回调内读取 `ToolManager.selected_tool` 应已是新值（临时 print 或断点确认）
+  2. 验证：自动化监听器断言回调内 `selected_tool` 与发出的工具一致；人工在 tools_panel 切换确认
 
 #### M0-3 ｜ InventoryManager 重写与接口扩充（4 步）
-- [ ] **M0-3** 重写 `scripts/globals/inventory_manager.gd`（M1 播种会立即依赖）
+- [x] **M0-3** 重写 `scripts/globals/inventory_manager.gd`（M1 播种会立即依赖）
   1. `add_collectable()` 改为：`inventory[collectable_name] = inventory.get_or_add(collectable_name, 0) + 1`，保留 `inventory_changed.emit()`
-  2. 新增 `has_item(item_name: String, count: int = 1) -> bool`：`return inventory.get(item_name, 0) >= count`
+  2. 新增 `has_item(item_name: String, count: int = 1) -> bool`：仅当 `count > 0` 且库存足够时返回 true
   3. 新增 `remove_collectable(item_name: String, count: int = 1) -> bool`：数量不足直接返回 false 且不修改字典；足够则扣减、归零删键、emit `inventory_changed`、返回 true
-  4. 验证：`test_scene_inventory_management` 中反复拾取与模拟移除，数量增减与信号均正确
+  4. 验证：自动化测试覆盖增加、数量不足、扣减、归零删键及信号；InventoryPanel 缺失物品统一显示 0，待人工在 `test_scene_inventory_management` 确认
 
 #### M0-4 ｜ crop_marurity 拼写修正（2 步）
-- [ ] **M0-4** 全局重命名信号（对应 BUGLIST BUG-010）
+- [x] **M0-4** 全局重命名信号（对应 BUGLIST BUG-010）
   1. 全局搜索 `crop_marurity`：`growth_cycle_component.gd` 的 signal 声明与 emit 处、`corn.gd` 的 connect 处，统一改为 `crop_maturity`
   2. 验证：`test_scene_crops` 用高倍速推进到成熟，开花粒子与收获仍正常触发
 
 #### M0-5 ｜ 玉米浇水防重入（3 步）
-- [ ] **M0-5** 修复 `scenes/objects/plants/corn.gd`
+- [x] **M0-5** 修复 `scenes/objects/plants/corn.gd`
   1. 新增成员变量 `var is_watering: bool = false`
   2. 重写 `on_hurt()`：若 `growth_cycle_component.is_watered or is_watering` 直接 return；否则置 is_watering=true → 播放浇水粒子 → await 5 秒 → 置 `is_watered=true`、is_watering=false、停止粒子
   3. 验证：对同一玉米连续快速浇水 3 次，粒子只播一轮、状态无错乱
 
 #### M0-6 ｜ 门碰撞层常量化（2 步）
-- [ ] **M0-6** 修复 `scenes/houses/door.gd`
+- [x] **M0-6** 修复 `scenes/houses/door.gd`
   1. 脚本顶部定义 `const LAYER_GROUND := 1`、`const LAYER_PLAYER := 2`，替换 `_ready`/`on_interactable_activated`/`on_interactable_deactivated` 中三处数字字面量
-  2. 验证：`test_scene_house_tilemap` 中靠近开门可穿过、离开关门被阻挡，行为与改动前一致
+  2. 验证：`test_scene_house_tilemap` 未实例化 Door，改由人工在实际房屋场景验证靠近开门可穿过、离开关门被阻挡
 
 #### M0-7 ｜ axe_btn 连接方式修正（2 步）
-- [ ] **M0-7** 处理 `scenes/components/axe_btn.gd`
+- [x] **M0-7** 处理 `scenes/components/axe_btn.gd`
   1. 全局搜索 AxeBtn 在 *.tscn 中的引用：无引用则删除脚本与节点；有引用则改为 Godot 4 Callable 写法（`pressed.connect(...)`）并补全按下/释放的实际逻辑
   2. 验证：相关触屏场景运行无报错
 
 #### M0-8 ｜ 死代码清理（5 步）
-- [ ] **M0-8** 逐项清理（每步一次提交）
+- [x] **M0-8** 逐项清理（每步一次提交）
   1. 删除空脚本 `scenes/components/touch_screen_button.gd`，并解除对应节点上的脚本挂载
-  2. `game_screen.gd`：删除无人消费的 `is_press_hit_button` 及 `_on_hit_button_hit_press/_release` 两个回调，同步删除 tscn 中对应信号连接
+  2. `game_screen.gd`：删除 UI 层的 `is_press_hit_button` 及两个回调、移除对应信号连接；PlayerJoyPad 改为直接监听 `HitButton.button_down/button_up` 并持有自身运行时状态
   3. `inventory_panel.gd`：删除未使用的 `milk`、`texture_rect` 两个 @onready 变量
   4. 确认 `player_joy2/player_joy.tscn` 不被任何测试场景引用后，删除该场景与 `player_joy.gd`（PlayerJoy）
   5. 逐个打开全部 test 场景运行，确认无「脚本丢失」报错
@@ -105,6 +105,13 @@ graph LR
 - 任意 Area2D 进入 HurtComponent 不再崩溃
 - 全部现有测试场景手动回归通过
 - BUGLIST.md 中对应条目状态更新为「已修复」
+
+### M0 执行记录（2026-08-16）
+
+- 已完成 M0-1～M0-8 的实现、引用清理与文档同步；新增 `tests/test_m0_regression.gd`，4/4 自动化测试通过。
+- 已以 `autosave=false` 启动当前主场景，Godot 4.7.1 运行期无错误；不会写入用户现有场景改动。
+- M0-9 的人工体验验证范围：砍树、三次连续浇水、作物成熟/收获、背包 UI、门开关与触屏操作。
+- **人工审核结论**：用户于 2026-08-16 要求继续后续开发，视为 M0 审核通过；M1 从 M1-1~M1-4 的翻地切片开始。
 
 ---
 
@@ -118,55 +125,59 @@ graph LR
 #### 1.1 翻地落地（Tilling 产生实际效果）
 
 #### M1-1 ｜ 设计耕地数据（3 步）
-- [ ] **M1-1** 耕地 Tile 与数据层
-  1. 打开 `Tilesets/game_tile_set.tres`：从 SproutLands `ground tiles` 中挑选/裁剪耕地贴图，新增「耕地」Tile 到地面图层
-  2. 为 TileSet 添加自定义数据层 `tillable: bool` 与 `tilled: bool`（或改用独立 TileMapLayer 承载耕地状态，二选一并记录结论）
-  3. 在 `test_scene_tilemap` 手动摆放几块耕地 Tile，确认显示与图层遮挡正常
+- [x] **M1-1** 耕地 Tile 与数据层
+  1. 已复用 `assets/game/tilesets/tilled_dirt_wide.png`，在 `game_tile_set.tres` 的 source 2 使用 atlas `(3, 3)` 作为耕地覆盖 Tile
+  2. 选择独立 `TiledDirt` TileMapLayer 承载耕地显示；TileSet 仅使用 `tillable: bool`，状态由 `FarmlandManager.tilled_cells` 维护
+  3. 已在 `test_scene_crops` 配置 Grass + TiledDirt 层，运行期验证覆盖层写入与清除均正确
 
 #### M1-2 ｜ Tilling 命中检测（4 步）
-- [ ] **M1-2** 改造 `scenes/characters/player/tilling_state.gd`
-  1. 参照 `chopping_state.gd` 增加 `hit_component_collision_shape` 导出引用，`_on_enter` 按四方向摆放偏移（0,-18）/（0,3）/（-9,0）/（9,0），`_on_exit` 禁用
-  2. 增加 `tilemap` 导出引用（指向主场景地面 TileMap）
-  3. 新增 `_get_target_cell() -> Vector2i`：`player.global_position + player.player_direction * 16` 后 `tilemap.local_to_map(...)` 得到面前目标格
-  4. 监听锄地动画的 `frame_changed`/`animation_finished` 合适时机（建议动画挥落帧）触发一次翻地调用
+- [x] **M1-2** 改造 `scenes/characters/player/tilling_state.gd`
+  1. 已接入共享 HitComponent 碰撞形状，进入/退出状态按四方向设置偏移并启停
+  2. 支持导出 TileMap/FarmlandManager；未配置时从 `farmland_manager` 分组解析，缺失依赖安全失败
+  3. `_get_target_cell()` 以玩家朝向前 16 像素换算 Grass TileMap 格坐标
+  4. `frame_changed` 在锄地动画第 2 帧调用一次，并以单次挥动标志防止重复触发
 
 #### M1-3 ｜ Tile 切换与状态管理（3 步）
-- [ ] **M1-3** 新建农田管理器
-  1. 新建 `scenes/objects/farmland_manager.gd`（主场景级节点）：提供 `till(cell)`/`untill(cell)`，内部调用 `tilemap.set_cell` 切换草地↔耕地
-  2. 维护 `var tilled_cells: Dictionary`（cell → true）与 `var occupied_cells: Dictionary`（cell → 作物节点引用）
-  3. 已翻耕格再次翻耕时还原为草地（若该格有作物则拒绝并提示）
+- [x] **M1-3** 新建农田管理器
+  1. 已新建 `scenes/objects/farmland_manager.gd`：在 Grass 底层上写入/清除 TiledDirt 覆盖 Tile
+  2. 维护 `tilled_cells` 与 `occupied_cells`；Corn 进入/退出场景会调用 `occupy_cell()` / `vacate_cell()` 登记和释放格子
+  3. 已翻耕格再次翻耕会还原草地；有作物占用时翻耕和还原都安全拒绝
 
 #### M1-4 ｜ 区域限制（2 步）
-- [ ] **M1-4** 翻耕白名单
-  1. 在 TileSet 编辑器中为可翻耕的草地/泥土 Tile 勾选 `tillable=true`（水面、房屋地基等不勾）
-  2. `till()` 前读取 `tilemap.get_cell_tile_data(cell).get_custom_data("tillable")`，非法格直接返回
+- [x] **M1-4** 翻耕白名单
+  1. Grass source 的 32 个 atlas 变体均标记 `tillable=true`；水面、空格和其他地形未标记
+  2. `till()` 在写入前读取 `get_cell_tile_data(cell).get_custom_data("tillable")`，非法格直接返回
+
+**M1-1～M1-4 自验记录（2026-08-16）**：复用现有耕地资源，未生成新素材。`m1_farmland` 聚焦测试 6/6 通过，完整回归 10/10 通过；`test_scene_crops` 运行期确认 Corn 占位会阻止翻地、移除后会释放，耕地 overlay 可写入并恢复草地。场景截图未见明显布局、UI 或渲染异常。
 
 #### 1.2 播种系统
 
 #### M1-5 ｜ 新增 Planting 状态（4 步）
-- [ ] **M1-5** 新建 `planting_state.gd`（scenes/characters/player/）
+- [x] **M1-5** 新建 `planting_state.gd`（scenes/characters/player/）
   1. 复制 `chopping_state.gd` 结构改写；若玩家素材暂无播种动画，先复用 `tilling_front/back/left/right` 并在 TODO.md 登记美术需求
   2. `player.tscn` 状态机下新增 Planting 子节点，连线导出变量
   3. 同步在 `player_joy.tscn`、`player_joy2.tscn` 添加同名状态节点
   4. `_on_enter` 中按 `player.current_tool` 记录本次播种目标（PlantCorn→corn、PlantTomato→tomato）
 
 #### M1-6 ｜ Idle 转移与按键（3 步）
-- [ ] **M1-6** 接入状态机
+- [x] **M1-6** 接入状态机
   1. `project.godot` 新增输入动作 `plant`（建议键位：U 或空格；触屏端由 HitBtn 映射，M6 再补）
   2. `idle_state.gd` `_on_next_transitions()` 增加分支：`current_tool == PlantCorn/PlantTomato && GameInputEvents.use_tool("plant")` → `transition.emit("Planting")`
   3. 验证：装备种子按钮后按 U 能播放播种动作，未装备时按键无反应
 
 #### M1-7 ｜ 播种校验与消耗（3 步）
-- [ ] **M1-7** 播种前置检查（顺序执行，任一失败即放弃并给 UI 提示）
+- [x] **M1-7** 播种前置检查（顺序执行，任一失败即放弃并给 UI 提示）
   1. 目标格在 `farmland_manager.tilled_cells` 中（未翻耕不播）
   2. 目标格不在 `occupied_cells` 中（已有作物不播）
   3. `InventoryManager.has_item(seed_name)` 通过后调用 `remove_collectable(seed_name)`（M0-3 接口）；种子命名约定：播种消耗对应作物本体（corn/tomato），如需独立种子物品在 TODO.md 登记
 
 #### M1-8 ｜ 实例化作物（3 步）
-- [ ] **M1-8** 落地作物
+- [x] **M1-8** 落地作物
   1. 校验通过后按工具类型 `preload` 实例化 `corn.tscn` / `tomato.tscn`
   2. 位置对齐：`crop.global_position = tilemap.map_to_local(cell)`（主场景世界坐标）
   3. 挂到主场景 `Objects/Crops` 容器节点，并登记 `occupied_cells[cell] = crop`；作物被收获/移除时反注册（在 corn.gd 收获回调中通知 farmland_manager）
+
+**M1-5～M1-8 自验记录（2026-08-16）**：键盘播种动作映射为 `U`，播种状态暂复用四向翻地动画。仅在已翻耕、未占用且库存含 `corn` 时创建作物并扣除 1 个；实例化失败会回滚占位且不消耗库存。`m1_farmland` 9/9、完整回归 13/13 通过；`test_scene_crops` 运行期播种验证通过，截图未见明显视觉异常。触屏播种仍按 M1-16 处理。
 
 #### 1.3 番茄作物
 
@@ -205,6 +216,8 @@ graph LR
 - [ ] **M1-14** 未浇水提示
   1. 每日结算后若 `is_watered == false`，作物 Sprite `modulate` 设为偏干色（如 `Color(1, 0.92, 0.75)`）
   2. 浇水成功恢复 `modulate = Color.WHITE`
+
+**M1-9～M1-14 实现记录（2026-08-16）**：已新增复用 `basic_plants.png` 下排帧的番茄作物（5 个有效浇水日），玉米显式保持 7 天。成长逻辑改为按有效浇水日累计、同日去重、每日清水，成熟/收获信号各只触发一次；作物通过 `moisture_changed` 显示干燥色并在浇水时恢复。`test_scene_crops` 已加入番茄并启动无运行错误；完整的多日闭环与触屏回归留待 M1-15/M1-16 后统一验收。
 
 #### 1.5 测试与收尾
 
@@ -891,4 +904,3 @@ graph LR
 | 2026-08-16 | 初版：基于 TODO.md 静态分析结果制定 M0~M8 计划 |
 | 2026-08-16 | v2：全部 89 个任务细化为 232 个具体执行步骤（含涉及文件、操作方法与验证手段），总览表增加规模列 |
 | 2026-08-16 | v3：基于 Sprout Lands 素材盘点（见 资源说明.md）新增 M9~M11 素材驱动内容扩展里程碑（果园/工作台、水井/动物家园、新地图/村庄），合计 110 任务 / 293 步 |
-

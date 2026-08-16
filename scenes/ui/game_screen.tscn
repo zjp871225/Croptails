@@ -55,6 +55,4 @@ script = ExtResource("6_nwa5a")
 
 [connection signal="button_down" from="HitButton" to="HitButton" method="_on_button_down"]
 [connection signal="button_up" from="HitButton" to="HitButton" method="_on_button_up"]
-[connection signal="hit_press" from="HitButton" to="." method="_on_hit_button_hit_press"]
-[connection signal="hit_release" from="HitButton" to="." method="_on_hit_button_hit_release"]
 [connection signal="hit_release" from="HitButton" to="MarginContainer/ToolsPanel" method="_on_hit_button_hit_release"]

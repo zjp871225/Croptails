@@ -1,4 +1,4 @@
-[gd_scene load_steps=54 format=3 uid="uid://c4b52scvs80tm"]
+[gd_scene load_steps=55 format=3 uid="uid://c4b52scvs80tm"]
 
 [ext_resource type="Script" uid="uid://bx7f83ikkisa8" path="res://scenes/characters/player_joy/player_joy.gd" id="1_w3dki"]
 [ext_resource type="Texture2D" uid="uid://bmuduwqnwvgda" path="res://assets/game/characters/basic_charakter_actions.png" id="2_xw1wo"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://crufart61cu0k" path="res://scenes/characters/player_joy/tilling_joy_state.gd" id="8_aibyf"]
 [ext_resource type="Script" uid="uid://c4wcgn7jamq7w" path="res://scenes/characters/player_joy/watering_joy_state.gd" id="9_h4abt"]
 [ext_resource type="PackedScene" uid="uid://dr1rhu6hfvuhk" path="res://scenes/components/hit_component.tscn" id="10_aibyf"]
+[ext_resource type="Script" path="res://scenes/characters/player/planting_state.gd" id="11_planting"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_svuau"]
 atlas = ExtResource("2_xw1wo")
@@ -445,6 +446,11 @@ script = ExtResource("9_h4abt")
 player = NodePath("../..")
 animate_sprite_2d = NodePath("../../AnimatedSprite2D")
 hit_component_collision_shape = NodePath("../../HitComponent/HitComponentCollisionShape2D")
+
+[node name="Planting" type="Node" parent="StateMachine" node_paths=PackedStringArray("player", "animate_sprite_2d")]
+script = ExtResource("11_planting")
+player = NodePath("../..")
+animate_sprite_2d = NodePath("../../AnimatedSprite2D")
 
 [node name="HitComponent" parent="." instance=ExtResource("10_aibyf")]
 

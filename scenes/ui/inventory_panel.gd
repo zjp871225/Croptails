@@ -5,8 +5,6 @@ extends PanelContainer
 @onready var corn_label: Label = $MarginContainer/VBoxContainer/Corn/CornLabel
 @onready var tomato_label: Label = $MarginContainer/VBoxContainer/Tomato/TomatoLabel
 @onready var egg_label: Label = $MarginContainer/VBoxContainer/Egg/EggLabel
-@onready var milk: PanelContainer = $MarginContainer/VBoxContainer/Milk
-@onready var texture_rect: TextureRect = $MarginContainer/VBoxContainer/Milk/TextureRect
 @onready var milk_label: Label = $MarginContainer/VBoxContainer/Milk/MilkLabel
 
 
@@ -17,15 +15,9 @@ func _ready() -> void:
 func on_inventory_changed() -> void:
 	var inventory: Dictionary = InventoryManager.inventory
 
-	if inventory.has("log"):
-		log_label.text = str(inventory["log"])
-	if inventory.has("stone"):
-		stone_label.text = str(inventory["stone"])
-	if inventory.has("corn"):
-		corn_label.text = str(inventory["corn"])
-	if inventory.has("tomato"):
-		tomato_label.text = str(inventory["tomato"])
-	if inventory.has("egg"):
-		egg_label.text = str(inventory["egg"])
-	if inventory.has("milk"):
-		milk_label.text = str(inventory["milk"])
+	log_label.text = str(inventory.get("log", 0))
+	stone_label.text = str(inventory.get("stone", 0))
+	corn_label.text = str(inventory.get("corn", 0))
+	tomato_label.text = str(inventory.get("tomato", 0))
+	egg_label.text = str(inventory.get("egg", 0))
+	milk_label.text = str(inventory.get("milk", 0))

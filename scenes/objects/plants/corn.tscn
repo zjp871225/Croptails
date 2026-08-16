@@ -26,6 +26,7 @@ frame = 1
 [node name="FloweringParticles" parent="." instance=ExtResource("3_ofjf8")]
 
 [node name="GrowthCycleComponent" parent="." instance=ExtResource("5_q3ekf")]
+days_until_harvest = 7
 
 [node name="HurtComponent" parent="." instance=ExtResource("2_aphyd")]
 position = Vector2(0, -4)

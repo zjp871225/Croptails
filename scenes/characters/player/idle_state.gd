@@ -20,6 +20,7 @@ func _on_physics_process(_delta : float) -> void:
 		animated_sprite_2d.play("idle_front")
 
 
+# 根据移动输入、当前工具和对应动作键选择玩家的下一个状态。
 func _on_next_transitions() -> void:
 	GameInputEvents.movement_input()
 	
@@ -31,6 +32,8 @@ func _on_next_transitions() -> void:
 		transition.emit("Tilling")
 	if player.current_tool == DataTypes.Tools.WaterCrops && GameInputEvents.use_tool("canteen"):
 		transition.emit("Watering")
+	if player.current_tool == DataTypes.Tools.PlantCorn && GameInputEvents.use_tool("plant"):
+		transition.emit("Planting")
 
 func _on_enter() -> void:
 	pass

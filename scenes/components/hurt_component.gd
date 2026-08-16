@@ -7,7 +7,8 @@ signal  hurt
 
 
 func _on_area_entered(area: Area2D) -> void:
-	var hit_component = area as HitComponent
-	
-	if tool == hit_component.current_tool:
-		hurt.emit(hit_component.hit_damage)	
+	if not area is HitComponent:
+		return
+
+	if tool == area.current_tool:
+		hurt.emit(area.hit_damage)
