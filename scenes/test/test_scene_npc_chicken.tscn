@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=4 uid="uid://c2gr5sdpxihhk"]
+[gd_scene load_steps=7 format=4 uid="uid://c2gr5sdpxihhk"]
 
 [ext_resource type="TileSet" uid="uid://bk0tisb1tj8m2" path="res://Tilesets/game_tile_set.tres" id="1_ardmt"]
 [ext_resource type="PackedScene" uid="uid://bqnnruyo5n0ri" path="res://scenes/characters/player/player.tscn" id="2_6nbhr"]
 [ext_resource type="PackedScene" uid="uid://dyjwba4ynqkux" path="res://scenes/characters/chicken/chicken.tscn" id="2_a4sac"]
+[ext_resource type="Script" path="res://scenes/test/test_scene_npc_chicken.gd" id="3_chicken_test"]
+[ext_resource type="PackedScene" uid="uid://bjlsk1iht173f" path="res://scenes/ui/inventory_panel.tscn" id="4_inventory_panel"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_6nbhr"]
 vertices = PackedVector2Array(349.469, 142.398, 343.18, 224.188, 312.141, 283.617, 212.297, 277.492, 184.719, 138.703, 288.023, 116.438)
@@ -11,6 +13,7 @@ outlines = Array[PackedVector2Array]([PackedVector2Array(173, 131, 289, 106, 360
 
 [node name="TestSceneNPCChicken" type="Node2D"]
 y_sort_enabled = true
+script = ExtResource("3_chicken_test")
 
 [node name="GameTileMap" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -67,3 +70,9 @@ position = Vector2(307, 257)
 
 [node name="Chicken8" parent="Chickens" instance=ExtResource("2_a4sac")]
 position = Vector2(318, 173)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="InventoryPanel" parent="UI" instance=ExtResource("4_inventory_panel")]
+offset_left = 8.0
+offset_top = 8.0

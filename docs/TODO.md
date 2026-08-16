@@ -8,13 +8,13 @@
 
 ## 🔴 P0 · 核心玩法缺口（功能未完成）
 
-- [ ] **种植系统未实现**：`DataTypes.Tools.PlantCorn / PlantTomato` 已定义，`tools_panel.gd` 已有对应按钮，但没有任何种植状态与播种逻辑；翻地后的农田 Tile 与格状态已在 M1-1～M1-4 落地。
+- [x] **种植系统**：M1 已提供 `Planting` 状态；键盘 `U` 与触屏 HitButton 都可将 PlantCorn/PlantTomato 送入播种流程，耕地、占位与库存校验失败时无副作用。
   - 相关文件：`scripts/globals/data_types.gd`、`scenes/ui/tools_panel.gd`、`scenes/characters/player/idle_state.gd`
-- [ ] **番茄作物缺失**：只有 `tomato_harvest.tscn` 收获物，没有番茄植株场景/脚本（玉米已有完整实现可参照）。
+- [x] **番茄作物**：M1 已新增 `tomato.tscn`/`tomato.gd`，复用现有 `basic_plants.png` 帧并在 5 个有效浇水日后收获。
   - 相关文件：`scenes/objects/plants/`
 - [x] **翻地实际效果**：`Tilling` 在挥落帧调用 `FarmlandManager`，在 Grass 之上切换 `TiledDirt` 覆盖层并记录格状态；水面/空格/作物占用格安全拒绝。
   - 相关文件：`scenes/characters/player/tilling_state.gd`、`scenes/objects/farmland_manager.gd`
-- [ ] **动物产物无来源**：`egg.tscn` / `milk.tscn` 场景存在，`inventory_panel.gd` 也预留了 Egg/Milk 显示行，但鸡不下蛋、牛不产奶，也没有喂食/互动逻辑。
+- [x] **动物产物基础循环**：M2 已实现鸡下蛋、牛每日一次挤奶、玉米喂食和基础好感度；Egg/Milk 均可拾取入包并刷新 UI。
   - 相关文件：`scenes/characters/chicken/chicken.gd`、`scenes/characters/cow/cow.gd`、`scenes/objects/egg.tscn`、`scenes/objects/milk.tscn`
 - [ ] **主场景仍是测试场景**：`run/main_scene` 指向 `scenes/test/test_scene_joy2_tilemap.tscn`，缺少正式的游戏主场景（整合农田、房屋、动物、全部 UI）。
   - 相关文件：`project.godot`
@@ -31,7 +31,7 @@
   - 相关文件：`scripts/globals/tool_manager.gd:7`
 - [x] **InventoryManager 实现晦涩且无消耗接口**：已明确默认值，并新增 `has_item` / `remove_collectable`（M0）。
   - 相关文件：`scripts/globals/inventory_manager.gd:8`
-- [ ] **生长逻辑疑似 Bug**：
+- [x] **成长逻辑修复**：M1 已改为按有效浇水日线性推进、日结清水与同日去重；成熟/收获信号各只发射一次（以下为历史问题说明）。
   - `growth_states()` 中 `% num_states` 使用两次，状态推进计算可疑；
   - `is_watered` 不会按天重置 —— 浇一次水后作物永远生长，缺少"每日浇水"玩法；
   - [x] 信号名拼写错误已统一为 `crop_maturity`（M0）；

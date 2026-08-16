@@ -62,7 +62,7 @@ func on_crop_maturity() -> void:
 
 # 收到一次性收获事件后安排番茄掉落物生成，并销毁作物释放占位。
 func on_crop_harvesting() -> void:
-	call_deferred("add_tomato_harvest_scene")
+	add_tomato_harvest_scene()
 	queue_free()
 
 

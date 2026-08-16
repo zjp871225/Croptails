@@ -6,7 +6,7 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_o2iuq"]
 radius = 7.0
 
-[node name="Milk" type="Sprite2D"]
+[node name="Milk" type="Sprite2D" groups=["milks"]]
 y_sort_enabled = true
 texture = ExtResource("1_h1788")
 hframes = 4

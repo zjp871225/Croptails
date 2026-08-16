@@ -3,6 +3,7 @@ extends McpTestSuite
 
 const FarmlandManagerScript = preload("res://scenes/objects/farmland_manager.gd")
 const TillingStateScript = preload("res://scenes/characters/player/tilling_state.gd")
+const TillingJoyStateScript = preload("res://scenes/characters/player_joy/tilling_joy_state.gd")
 const PlantingStateScript = preload("res://scenes/characters/player/planting_state.gd")
 const IdleJoyStateScript = preload("res://scenes/characters/player_joy/idle_joy_state.gd")
 const PlayerJoyScript = preload("res://scenes/characters/player_joy/player_joy.gd")
@@ -126,6 +127,23 @@ func test_plant_corn_consumes_item_and_occupies_exact_cell() -> void:
 	assert_eq(crop.global_position, expected_position)
 
 
+## 验证番茄沿用同一播种事务：只在有效耕地扣除番茄物品并生成 Tomato 场景。
+func test_plant_tomato_consumes_item_and_occupies_exact_cell() -> void:
+	var manager := _make_manager()
+	var cell := Vector2i(5, 2)
+	manager.ground_layer.set_cell(cell, GRASS_SOURCE_ID, GRASS_ATLAS_COORDS)
+	assert_true(manager.till(cell))
+
+	var inventory := track(FakeInventoryService.new()) as FakeInventoryService
+	inventory.items["tomato"] = 1
+	var planting_state := _make_planting_state(manager, inventory, cell, DataTypes.Tools.PlantTomato)
+
+	assert_true(planting_state._apply_planting_effect())
+	assert_false(inventory.has_item("tomato"))
+	assert_true(manager.occupied_cells.has(cell))
+	assert_eq(manager.occupied_cells[cell].get_script().resource_path, "res://scenes/objects/plants/tomato.gd")
+
+
 ## 验证未翻耕或已占用的格子都不会消耗库存，也不会生成额外作物。
 func test_plant_corn_rejections_have_no_side_effects() -> void:
 	var manager := _make_manager()
@@ -173,12 +191,16 @@ func test_plant_corn_requires_inventory() -> void:
 
 
 ## 验证触屏 HitButton 状态会把 PlantCorn 工具送入 Planting，且缺少农田依赖时安全失败。
-func test_touch_plant_corn_transitions_and_missing_dependencies_fail_safely() -> void:
+func test_touch_planting_tools_transition_and_missing_dependencies_fail_safely() -> void:
 	var joy_player := track(PlayerJoyScript.new()) as PlayerJoyPad
 	joy_player.current_tool = DataTypes.Tools.PlantCorn
-	joy_player.player_direction = Vector2.DOWN
+	joy_player.player_direction = Vector2.ZERO
 	joy_player.is_press_hit_button = true
-	var idle_state := track(IdleJoyStateScript.new())
+	var idle_state := track(ResourceLoader.load(
+		"res://scenes/characters/player_joy/idle_joy_state.gd",
+		"",
+		ResourceLoader.CACHE_MODE_REPLACE
+	).new())
 	idle_state.player = joy_player
 	var transitions: Array[String] = []
 	idle_state.transition.connect(func(state_name: String) -> void: transitions.append(state_name))
@@ -192,6 +214,35 @@ func test_touch_plant_corn_transitions_and_missing_dependencies_fail_safely() ->
 	assert_false(planting_state._apply_planting_effect(), "Missing farmland dependencies must fail safely")
 
 
+## 验证触屏玩家可在已翻耕格完成玉米播种，且触屏翻地状态会提交到同一农田管理器。
+func test_touch_player_tills_and_plants_on_farmland() -> void:
+	var manager := _make_manager()
+	var cell := Vector2i(6, 4)
+	manager.ground_layer.set_cell(cell, GRASS_SOURCE_ID, GRASS_ATLAS_COORDS)
+	var joy_player := track(PlayerJoyScript.new()) as PlayerJoyPad
+	joy_player.player_direction = Vector2.RIGHT
+	joy_player.global_position = manager.ground_layer.to_global(manager.ground_layer.map_to_local(cell)) - Vector2.RIGHT * 16.0
+
+	var tilling_state := track(TillingJoyStateScript.new())
+	tilling_state.player = joy_player
+	tilling_state.tilemap = manager.ground_layer
+	tilling_state.farmland_manager = manager
+	assert_true(tilling_state._apply_tilling_effect())
+
+	var inventory := track(FakeInventoryService.new()) as FakeInventoryService
+	inventory.items["corn"] = 1
+	joy_player.current_tool = DataTypes.Tools.PlantCorn
+	var planting_state := track(PlantingStateScript.new())
+	planting_state.player = joy_player
+	planting_state.tilemap = manager.ground_layer
+	planting_state.farmland_manager = manager
+	planting_state.inventory_service = inventory
+	planting_state._select_crop_for_current_tool()
+	assert_true(planting_state._apply_planting_effect())
+	assert_true(manager.occupied_cells.has(cell))
+	assert_false(inventory.has_item("corn"))
+
+
 ## 验证两个 M1 验收场景包含可直接运行所需的初始种子与触屏 Planting 状态。
 func test_m1_acceptance_scenes_are_configured() -> void:
 	var crop_scene := load("res://scenes/test/test_scene_crops.tscn") as PackedScene
@@ -200,7 +251,7 @@ func test_m1_acceptance_scenes_are_configured() -> void:
 
 	var joy_scene := load("res://scenes/characters/player_joy/player_joy.tscn") as PackedScene
 	var joy_root := track(joy_scene.instantiate())
-	assert_not_null(joy_root.get_node_or_null("StateMachine/Planting"))
+	assert_true(joy_root.get_node_or_null("StateMachine/Planting") != null)
 
 
 # 创建使用项目 TileSet 的隔离农田管理器，供每项测试独立验证。
@@ -222,11 +273,12 @@ func _make_manager() -> FarmlandManager:
 func _make_planting_state(
 	manager: FarmlandManager,
 	inventory: FakeInventoryService,
-	target_cell: Vector2i
+	target_cell: Vector2i,
+	tool: DataTypes.Tools = DataTypes.Tools.PlantCorn
 ) -> NodeState:
 	var state := track(PlantingStateScript.new())
 	var player := track(Player.new()) as Player
-	player.current_tool = DataTypes.Tools.PlantCorn
+	player.current_tool = tool
 	player.player_direction = Vector2.RIGHT
 	player.global_position = (
 		manager.ground_layer.to_global(manager.ground_layer.map_to_local(target_cell))

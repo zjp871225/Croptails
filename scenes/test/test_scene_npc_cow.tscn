@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=4 uid="uid://vbfwureu2jsc"]
+[gd_scene load_steps=7 format=4 uid="uid://vbfwureu2jsc"]
 
 [ext_resource type="TileSet" uid="uid://bk0tisb1tj8m2" path="res://Tilesets/game_tile_set.tres" id="1_txxqc"]
 [ext_resource type="PackedScene" uid="uid://bqnnruyo5n0ri" path="res://scenes/characters/player/player.tscn" id="2_rep6j"]
 [ext_resource type="PackedScene" uid="uid://75jx8jpb3qno" path="res://scenes/characters/cow/cow.tscn" id="3_txxqc"]
+[ext_resource type="Script" path="res://scenes/test/test_scene_npc_cow.gd" id="4_cow_test"]
+[ext_resource type="PackedScene" uid="uid://bjlsk1iht173f" path="res://scenes/ui/inventory_panel.tscn" id="5_inventory_panel"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_6nbhr"]
 vertices = PackedVector2Array(455.148, 121.633, 448.039, 207.008, 441.281, 255.133, 267.078, 257.883, 221.398, 126.117, 289.578, 116.023)
@@ -11,6 +13,7 @@ outlines = Array[PackedVector2Array]([PackedVector2Array(208, 118, 289, 106, 466
 
 [node name="TestSceneNPCCow" type="Node2D"]
 y_sort_enabled = true
+script = ExtResource("4_cow_test")
 
 [node name="GameTileMap" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -35,7 +38,7 @@ y_sort_enabled = true
 tile_set = ExtResource("1_txxqc")
 
 [node name="Player" parent="." instance=ExtResource("2_rep6j")]
-position = Vector2(178, 225)
+position = Vector2(275, 176)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 
@@ -59,3 +62,9 @@ position = Vector2(298, 144)
 
 [node name="Cow5" parent="Cows" instance=ExtResource("3_txxqc")]
 position = Vector2(344, 151)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="InventoryPanel" parent="UI" instance=ExtResource("5_inventory_panel")]
+offset_left = 8.0
+offset_top = 8.0

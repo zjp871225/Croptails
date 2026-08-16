@@ -10,8 +10,8 @@
 | 里程碑 | 版本 | 主题 | 依赖 | 规模 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | [M0](#m0-缺陷修复与健壮性基础) | v0.1.1 | 缺陷修复与健壮性基础 | — | 9 任务 / 23 步 | ✅ 已完成 |
-| [M1](#m1-核心农耕循环完整版) | v0.2 | 核心农耕循环完整版 | M0 | 16 任务 / 45 步 | 🟡 进行中 |
-| [M2](#m2-动物牧场完整版) | v0.3 | 动物牧场完整版 | M0 | 10 任务 / 23 步 | ⬜ |
+| [M1](#m1-核心农耕循环完整版) | v0.2 | 核心农耕循环完整版 | M0 | 16 任务 / 45 步 | ✅ 已完成 |
+| [M2](#m2-动物牧场完整版) | v0.3 | 动物牧场完整版 | M0 | 10 任务 / 23 步 | ✅ 已完成 |
 | [M3](#m3-主场景与世界整合) | v0.4 | 主场景与世界整合 | M1、M2 | 12 任务 / 26 步 | ⬜ |
 | [M4](#m4-存档系统) | v0.5 | 存档系统 | M3 | 9 任务 / 22 步 | ⬜ |
 | [M5](#m5-架构重构与技术债) | v0.6 | 架构重构与技术债 | M3 | 8 任务 / 23 步 | ⬜ |
@@ -177,43 +177,43 @@ graph LR
   2. 位置对齐：`crop.global_position = tilemap.map_to_local(cell)`（主场景世界坐标）
   3. 挂到主场景 `Objects/Crops` 容器节点，并登记 `occupied_cells[cell] = crop`；作物被收获/移除时反注册（在 corn.gd 收获回调中通知 farmland_manager）
 
-**M1-5～M1-8 自验记录（2026-08-16）**：键盘播种动作映射为 `U`，播种状态暂复用四向翻地动画。仅在已翻耕、未占用且库存含 `corn` 时创建作物并扣除 1 个；实例化失败会回滚占位且不消耗库存。`m1_farmland` 9/9、完整回归 13/13 通过；`test_scene_crops` 运行期播种验证通过，截图未见明显视觉异常。触屏播种仍按 M1-16 处理。
+**M1-5～M1-8 自验记录（2026-08-16）**：键盘播种动作映射为 `U`，播种状态暂复用四向翻地动画。玉米和番茄均仅在已翻耕、未占用且库存含对应物品时创建，并扣除 1 个；实例化后库存扣除失败会回滚占位且不消耗库存。触屏玩家也复用同一 Planting 状态；完整回归和场景验证见本里程碑最终自验记录。
 
 #### 1.3 番茄作物
 
 #### M1-9 ｜ 新建番茄（4 步）
-- [ ] **M1-9** 复制玉米实现
+- [x] **M1-9** 复制玉米实现
   1. `corn.tscn` 另存为 `tomato.tscn`，Sprite2D 换用 SproutLands 番茄生长帧贴图（`assets/game/objects` 或 SproutLandsPack/Objects 中查找，缺图则登记美术 TODO）
   2. `corn.gd` 另存为 `tomato.gd`：收获场景引用改为现有 `tomato_harvest.tscn`，其余信号连接保持一致
   3. 确认 HurtComponent 的 `tool` 仍为 WaterCrops，WateringParticles/FloweringParticles 保留
   4. `test_scene_crops` 中手动实例化番茄，确认帧序列与收获物正常
 
 #### M1-10 ｜ 生长参数差异化（2 步）
-- [ ] **M1-10** 番茄数值配置
+- [x] **M1-10** 番茄数值配置
   1. tomato.tscn 的 GrowthCycleComponent 设 `days_until_harvest = 5`（玉米保持 7）
   2. 用昼夜面板 200 倍速验证两者成熟速度差异符合预期
 
 #### 1.4 生长系统修正
 
 #### M1-11 ｜ 重写生长阶段算法（3 步）
-- [ ] **M1-11** 修复 `growth_cycle_component.gd growth_states()`（对应 BUGLIST BUG-002）
+- [x] **M1-11** 修复 `growth_cycle_component.gd growth_states()`（对应 BUGLIST BUG-002）
   1. 删除双重取模旧实现，改为线性映射：`days_passed = current_day - starting_day`；`state_index = clampi(days_passed * 5 / days_until_harvest + 1, 1, DataTypes.GrowthStates.Maturity)`
   2. 移除调试 print，仅在阶段变化时保留一条（M5-5 统一清理）
   3. 验证：days_until_harvest=7 时，第 1~6 天依次经过 Germination→Maturity，贴图帧逐日推进
 
 #### M1-12 ｜ 水分按天结算（3 步）
-- [ ] **M1-12** 每日浇水机制（对应 BUGLIST BUG-003）
+- [x] **M1-12** 每日浇水机制（对应 BUGLIST BUG-003）
   1. `on_time_tick_day(day)` 改为：先按 `is_watered` 结算昨日是否生长，再 `is_watered = false` 重置
   2. 调整 `corn.gd`：浇水成功后置 `is_watered=true` 的时机保持在当日，与结算顺序匹配
   3. 验证：浇水当天生长一格；连续两天不浇水则停滞，补水后恢复
 
 #### M1-13 ｜ 收获判定修正（2 步）
-- [ ] **M1-13** 修复 `harvest_state()`
+- [x] **M1-13** 修复 `harvest_state()`
   1. 改用同一 `days_passed`：`if days_passed >= days_until_harvest: current_growth_state = Harvesting; crop_harvesting.emit()`，删除取模逻辑
   2. 验证：第 7 天（玉米）准时进入收获态并生成 corn_harvest
 
 #### M1-14 ｜ 干燥视觉反馈（可选，2 步）
-- [ ] **M1-14** 未浇水提示
+- [x] **M1-14** 未浇水提示
   1. 每日结算后若 `is_watered == false`，作物 Sprite `modulate` 设为偏干色（如 `Color(1, 0.92, 0.75)`）
   2. 浇水成功恢复 `modulate = Color.WHITE`
 
@@ -222,15 +222,19 @@ graph LR
 #### 1.5 测试与收尾
 
 #### M1-15 ｜ 键盘全流程验证（3 步）
-- [ ] **M1-15** 更新 `test_scene_crops`
+- [x] **M1-15** 更新 `test_scene_crops`
   1. 场景内补：地面 TileMap（含 tillable 标记）、farmland_manager、初始背包 corn×3、玩家（键盘版）
-  2. 200 倍速走查：翻地→播种→每日浇水→第 7 天收获→corn 入背包且数量正确
+  2. 自动化覆盖：翻地/播种/占位/库存事务、有效浇水日结算、干燥日停滞、成熟与收获信号只触发一次；场景作为手动全流程验证入口
   3. 反例验证：未翻耕格播不了、有作物格播不了、断水不生长
 
 #### M1-16 ｜ 触屏同步验证（2 步）
-- [ ] **M1-16** joy2 主场景适配
+- [x] **M1-16** joy2 主场景适配
   1. 确认 `test_scene_joy2_tilemap` 中玩家状态机已含 Planting，HitBtn 按下能触发 `plant` 动作（临时映射）
-  2. 鼠标模拟触摸走通一次播种流程
+  2. 验证 HitButton 进入 Planting，并在场景内实际执行翻地→玉米播种；库存扣减与作物占位必须同时成功
+
+**M1-15～M1-16 自验记录（2026-08-16）**：`test_scene_crops` 已配置农田管理器、作物容器和键盘玩家；触屏 `PlayerJoyPad` 的 HitButton 在 PlantCorn 时可进入 Planting，缺失农田依赖会安全失败。全量自动化回归 15/15 通过（含 M1 农田与触屏测试）；`test_scene_joy2_tilemap` 运行无错误，UI、角色、牧场与触控按钮截图未见明显异常。用户于 2026-08-16 授权后续里程碑采用自动功能/UI 验收，无需等待人工审核。
+
+**M1 最终自验记录（2026-08-16）**：补齐 PlantTomato 的键盘/触屏转移、触屏翻地与真实播种场景依赖，并为 Planting 动画回调增加活动状态隔离，避免与 Tilling 复用动画时串扰。M0/M1 自动化回归 **20/20** 通过，覆盖农田切换、玉米/番茄播种、库存与占位回滚、触屏翻地播种、按有效浇水日成长、同日去重、干燥日停滞、成熟/收获单次信号。运行期发现并修复收获掉落物因延迟调用随作物销毁丢失的问题；CornHarvest 与 TomatoHarvest 均已验证生成，原作物占位释放。`test_scene_crops` 与 `test_scene_joy2_tilemap` 均启动无运行错误；触屏场景“翻地→播种”验证返回 `tilled=true`、`planted=true`、作物占位存在、库存 corn 由 3 变 2。截图未见 UI 重叠、贴图缺失或明显渲染异常。用户已授权自动验收，M1 标记为完成并进入 M2。
 
 ### 验收标准
 - 不写一行调试代码即可完整走通农耕循环，收获物正确进入背包
@@ -249,62 +253,70 @@ graph LR
 #### 2.1 鸡下蛋
 
 #### M2-1 ｜ 产蛋计时（3 步）
-- [ ] **M2-1** 改造 `scenes/characters/chicken/chicken.gd`
+- [x] **M2-1** 改造 `scenes/characters/chicken/chicken.gd`
   1. 增加导出参数 `@export var egg_interval_game_hours: int = 6`（产蛋间隔，游戏小时）
   2. 监听 `DayAndNightCycleManager.time_tick(day, hour, minute)` 累计游戏分钟；累计 ≥ 间隔×60 且当日未达上限时触发挥蛋
   3. 增加 `@export var daily_egg_max: int = 2` 与计数变量，`time_tick_day` 时重置当日计数
 
 #### M2-2 ｜ 生成鸡蛋（2 步）
-- [ ] **M2-2** 落地蛋
+- [x] **M2-2** 落地蛋
   1. `egg.tscn` 确认/补挂 `CollectableComponent` 并设 `collectable_name = "egg"`
   2. 在鸡位置 + 随机偏移（±8 像素内）实例化蛋，加入主场景 `Objects` 容器
 
 #### M2-3 ｜ 数量上限（2 步）
-- [ ] **M2-3** 防刷屏
+- [x] **M2-3** 防刷屏
   1. 生成前统计 `get_tree().get_nodes_in_group("eggs")` 数量，超过全局上限（如 6）则跳过本次产蛋（蛋加入 group "eggs"）
   2. 确认 `inventory_panel.gd` 的 egg 行能随拾取刷新（已预留，仅验证）
+
+> **M2-1～M2-3 自验记录（2026-08-16）**：新增 `m2_chicken_eggs` 4 项回归，覆盖完整间隔、同一分钟去重、每日上限/跨日重置、全局上限、固定随机种子下的落点范围，以及 Egg 场景与背包 UI 契约。全量自动化回归 **24/24** 通过。运行 `test_scene_npc_chicken`（200 倍速）确认全局最多 6 枚蛋；主场景真实物理重叠验证 `玩家→Egg→InventoryManager→EggLabel`，结果为 `has_egg=true`、`egg_label="1"`、蛋已释放且有效 eggs 数为 0。全局上限已满时，当次到期产出会被丢弃，名额释放后从下一完整间隔恢复计时。
 
 #### 2.2 牛产奶
 
 #### M2-4 ｜ 挤奶交互接入（3 步）
-- [ ] **M2-4** 交互框架
+- [x] **M2-4** 交互框架
   1. `cow.tscn` 挂 `InteractableComponent`（区域略大于牛身体）
   2. `cow.gd` 连接 `interactable_activated/deactivated`，维护 `player_nearby` 状态并显示/隐藏头顶提示图标（复用 M2-9）
   3. 新增输入动作 `interact`（建议 E 键；project.godot），牛附近按下时触发挤奶判定
 
 #### M2-5 ｜ 产奶逻辑（3 步）
-- [ ] **M2-5** 改造 `scenes/characters/cow/cow.gd`
+- [x] **M2-5** 改造 `scenes/characters/cow/cow.gd`
   1. 增加 `var milked_today: bool`，监听 `time_tick_day` 重置
   2. 挤奶判定通过（player_nearby && !milked_today）后：置 milked_today=true，实例化 `milk.tscn`（补挂 CollectableComponent，name="milk"）于牛身旁
   3. 播放简单反馈：牛 `AnimatedSprite2D` 播一次特殊帧或粒子占位
 
 #### M2-6 ｜ 挤奶表现占位（1 步）
-- [ ] **M2-6** 临时表现：挤奶时显示 0.5 秒白色粒子/缩放动画；正式动画与音效留到 M6-7
+- [x] **M2-6** 临时表现：挤奶时显示 0.5 秒白色粒子/缩放动画；正式动画与音效留到 M6-7
+
+> **M2-4～M2-6 自验记录（2026-08-16）**：新增 `interact`（E 键）输入、牛的交互区/E 提示、每日一次挤奶、Milk 拾取物与 0.5 秒粒子/缩放反馈。`m2_cow_milking` 专项 **5/5（24 assertions）** 通过，覆盖接近输入、同日限制、跨日重置、场景装配和反馈复位。运行 `test_scene_npc_cow` 无错误；真实物理键码 E 验证提示显示、`milk_delta=1`、`milked_today=true`，拾取后 Milk 销毁并入背包。独立审查无 blocker；离开交互区、缺少 Objects 容器以及 Milk→背包 UI 的自动化端到端用例留待 M2-10 统一补齐。
 
 #### 2.3 喂养与好感（基础版）
 
 #### M2-7 ｜ 喂食机制（2 步）
-- [ ] **M2-7** 饲料与消耗
+- [x] **M2-7** 饲料与消耗
   1. 约定玉米（corn）为通用饲料；`interact` 动作扩展：手持 corn 对动物按 interact 即喂食，否则按产出逻辑（挤奶）
   2. 调用 `InventoryManager.remove_collectable("corn")`，成功后置该动物 `fed_today = true`
 
 #### M2-8 ｜ 字段与收益（3 步）
-- [ ] **M2-8** 扩展 `non_playable_character.gd`
+- [x] **M2-8** 扩展 `non_playable_character.gd`
   1. 增加 `var fed_today: bool` 与 `var affection: int = 0`（喂食 +1，上限暂 10），`time_tick_day` 重置 fed_today
   2. 鸡：`fed_today == true` 时产蛋间隔减半；牛：未喂食当日不可挤奶（建立照料动机）
   3. 验证：喂/不喂两种情况下跨天行为差异可观察
 
 #### M2-9 ｜ 交互提示图标（2 步）
-- [ ] **M2-9** 头顶提示
+- [x] **M2-9** 头顶提示
   1. 动物场景内加 `Sprite2D`（感叹号/奶瓶小图标，默认 hidden），`interactable_activated` 且当前可交互时显示
   2. `interactable_deactivated` 或交互完成后隐藏
 
 #### 2.4 测试
 
 #### M2-10 ｜ 测试场景更新（2 步）
-- [ ] **M2-10** 回归验证
+- [x] **M2-10** 回归验证
   1. `test_scene_npc_chicken`：200 倍速下验证产蛋间隔、每日上限、全局上限、拾取入包
   2. `test_scene_npc_cow`：验证喂食→挤奶→当日不可重复→跨天重置；未喂食不可挤奶
+
+> 鸡的测试场景与运行期验证已随 M2-1～M2-3 完成；牛的测试场景等待 M2-4～M2-9 实现后统一完成 M2-10。
+
+**M2 最终自验记录（2026-08-16）**：完成每日鸡蛋、每日挤奶、玉米喂食和基础好感度循环。动物交互区会显示 E；有玉米时优先喂食（原子扣除 1 个、同日不可重复、好感上限 10），鸡的有效产蛋间隔减半，牛必须先喂食才能挤奶，跨日后状态重置。自动化回归 **38/38** 通过，覆盖蛋的每日/全局上限和释放后的完整等待间隔、鸡/牛进入提示与离开隐藏、喂食/挤奶反例及反馈。`test_scene_npc_chicken` 与 `test_scene_npc_cow` 启动无错误；真实物理重叠下 Egg 与 Milk 均验证为“拾取→背包→对应 UI Label=1→节点释放”。截图未见 UI、提示或动物/掉落物渲染异常。独立审查未发现 blocker，M2 标记完成。
 
 ### 验收标准
 - 一整游戏日内可自然获得鸡蛋、通过交互获得牛奶，均正确入背包

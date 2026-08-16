@@ -3,7 +3,9 @@ extends NodeState
 const TARGET_DISTANCE := 16.0
 const IMPACT_FRAME := 1
 const CORN_ITEM_NAME := "corn"
+const TOMATO_ITEM_NAME := "tomato"
 const CORN_SCENE := preload("res://scenes/objects/plants/corn.tscn")
+const TOMATO_SCENE := preload("res://scenes/objects/plants/tomato.tscn")
 
 @export var player: Node2D
 @export var animate_sprite_2d: AnimatedSprite2D
@@ -14,6 +16,7 @@ var inventory_service: Node
 var _selected_seed_name := ""
 var _selected_crop_scene: PackedScene
 var _has_applied_current_planting := false
+var _is_active := false
 
 
 ## 监听复用的翻地动画关键帧，使一次播种动画只提交一次播种请求。
@@ -40,6 +43,7 @@ func _on_next_transitions() -> void:
 
 ## 根据当前玉米工具记录本次作物，并按玩家朝向播放临时复用的翻地动画。
 func _on_enter() -> void:
+	_is_active = true
 	_has_applied_current_planting = false
 	_selected_seed_name = ""
 	_selected_crop_scene = null
@@ -51,13 +55,14 @@ func _on_enter() -> void:
 
 ## 停止当前播种动画，避免离开状态后继续触发关键帧。
 func _on_exit() -> void:
+	_is_active = false
 	if animate_sprite_2d != null:
 		animate_sprite_2d.stop()
 
 
 ## 在动画挥落帧执行播种，并阻止同一动画多帧重复消耗种子。
 func _on_animation_frame_changed() -> void:
-	if _has_applied_current_planting or animate_sprite_2d == null:
+	if not _is_active or _has_applied_current_planting or animate_sprite_2d == null:
 		return
 	if not String(animate_sprite_2d.animation).begins_with("tilling") or animate_sprite_2d.frame < IMPACT_FRAME:
 		return
@@ -113,13 +118,19 @@ func _resolve_runtime_dependencies() -> void:
 		inventory_service = InventoryManager
 
 
-## 将当前工具映射为本次播种所需的物品名和作物场景；暂不处理后续里程碑的番茄。
+## 将当前工具映射为本次播种所需的物品名和作物场景，使玉米与番茄共享同一事务化播种链。
 func _select_crop_for_current_tool() -> void:
 	_selected_seed_name = ""
 	_selected_crop_scene = null
-	if player != null and player.get("current_tool") == DataTypes.Tools.PlantCorn:
-		_selected_seed_name = CORN_ITEM_NAME
-		_selected_crop_scene = CORN_SCENE
+	if player == null:
+		return
+	match player.get("current_tool"):
+		DataTypes.Tools.PlantCorn:
+			_selected_seed_name = CORN_ITEM_NAME
+			_selected_crop_scene = CORN_SCENE
+		DataTypes.Tools.PlantTomato:
+			_selected_seed_name = TOMATO_ITEM_NAME
+			_selected_crop_scene = TOMATO_SCENE
 
 
 ## 按玩家朝向播放四向翻地动画，作为播种专用动画完成前的临时表现。

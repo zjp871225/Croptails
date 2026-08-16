@@ -32,7 +32,7 @@ func _on_next_transitions() -> void:
 		transition.emit("Tilling")
 	if player.current_tool == DataTypes.Tools.WaterCrops && GameInputEvents.use_tool("canteen"):
 		transition.emit("Watering")
-	if player.current_tool == DataTypes.Tools.PlantCorn && GameInputEvents.use_tool("plant"):
+	if (player.current_tool == DataTypes.Tools.PlantCorn or player.current_tool == DataTypes.Tools.PlantTomato) && GameInputEvents.use_tool("plant"):
 		transition.emit("Planting")
 
 func _on_enter() -> void:

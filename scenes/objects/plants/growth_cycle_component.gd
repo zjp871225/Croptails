@@ -45,9 +45,10 @@ func on_time_tick_day(day: int) -> void:
 	if growth_days_passed == 0:
 		starting_day = day
 	growth_days_passed += 1
-	var effective_day := starting_day + growth_days_passed
-	growth_states(starting_day, effective_day)
-	harvest_state(starting_day, effective_day)
+	var stage_day := starting_day + growth_days_passed - 1
+	var harvest_day := starting_day + growth_days_passed
+	growth_states(starting_day, stage_day)
+	harvest_state(starting_day, harvest_day)
 
 
 # 将累计的有效生长日线性映射到可见阶段，并保证成熟信号只发射一次。
